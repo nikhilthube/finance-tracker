@@ -1,29 +1,52 @@
 # Rupee Desk
 
-A personal finance tracker built for INR. It records income and expenses, calculates monthly cash flow, shows six-month trends, and compares category spending with optional monthly budgets.
+A local-first personal finance tracker for INR. Log income and expenses, see where your money goes, and set monthly spending limits. No account or bank connection required.
 
-## Run it
+## Run locally
 
-No dependencies or accounts are required. Serve the repository folder over HTTP (JavaScript modules are not reliable when you double-click an HTML file):
+1. Clone the repo or download it from **Code → Download ZIP** and extract it.
+2. Open PowerShell or a terminal in the folder containing `index.html`.
+3. Run one of these commands (requires Python 3):
 
-    python -m http.server 8000 --bind 127.0.0.1
+   ```powershell
+   # Windows
+   py -m http.server 8000 --bind 127.0.0.1
+   ```
 
-Use [http://localhost:8000](http://localhost:8000). On Windows, use the same Python command or replace python with py. Try **Try sample data** to explore without affecting your own transactions.
+   ```bash
+   # macOS or Linux
+   python3 -m http.server 8000 --bind 127.0.0.1
+   ```
 
-## Features
+4. Open [http://localhost:8000](http://localhost:8000). Keep the terminal open while you use the app; press `Ctrl+C` to stop it.
 
-- Add, edit, search, filter, and delete transactions.
-- Set or remove monthly category limits. Copy last month's missing limits without overwriting any already set for the selected month.
-- See a ranked spending breakdown with category amounts and their share of monthly expenses.
-- View savings rate as (income minus expenses) divided by income. When there is no income, the rate stays blank; when expenses exceed income, it shows a negative rate.
-- Export the currently filtered ledger to CSV and the full database to a JSON backup.
-- Restore a validated JSON backup after confirming replacement.
-- Use sample mode without writing sample transactions to your personal ledger.
+No packages need installing. Serve the folder rather than double-clicking `index.html`, because the app uses JavaScript modules.
 
-All amounts are stored as integer paise to avoid floating-point totals. Data stays in this browser profile on this site address. Clearing site data, switching browser profiles, changing the address/port, or private browsing can make data unavailable. Keep a JSON backup somewhere private. There is **no cloud sync, bank connection, login, or encryption at rest**. Financial planning and tax advice are outside the app’s scope.
+## Get started
 
-## Tests
+Select **Try sample data** for a ready-made ledger. You can edit it and try budget copying without touching your own records. Select **Leave sample mode** to return to your ledger.
 
-    node --test ledger.test.mjs
+| Feature | How it works |
+| --- | --- |
+| Transactions | Add income or expenses in INR. Search, filter, edit, or delete entries in the selected month. |
+| Monthly overview | See income, expenses, net cash flow, and a six-month comparison. |
+| Spending breakdown | See which categories account for the largest share of monthly expenses. |
+| Savings rate | `(income − expenses) ÷ income`, shown as a percentage. It stays blank with no income and turns negative when expenses exceed income. |
+| Category budgets | Set a limit for a category and see how much is left or how far over it you are. **Copy last month’s limits** fills in missing categories without changing limits you already set. |
 
-Covers common and invalid amounts, month boundaries, cash-flow math, duplicate backup records, category budgets, transaction filters, and spreadsheet-safe CSV.
+## Back up your data
+
+- **Export CSV** downloads the currently filtered transactions for the selected month.
+- **Back up JSON** saves the entire ledger and all budgets. Use **Restore backup** to load a JSON backup; it replaces existing data only after you confirm.
+
+Records are stored in this browser profile at the current address and port. Keep using the same address and port to see them. Back up before clearing site data or switching browsers or devices. There is no cloud sync, login, or encryption at rest. Keep backup files private.
+
+## Run the tests
+
+With Node.js 20 or newer installed, run:
+
+```bash
+node --test ledger.test.mjs
+```
+
+The 12 unit tests cover exact money arithmetic, calendar boundaries, monthly totals, spending shares, savings rate, budget rollover, backup validation, filtering, and CSV safety. Only the test command needs Node.js.
