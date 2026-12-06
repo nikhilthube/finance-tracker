@@ -1,0 +1,32 @@
+<!doctype html><html lang="en-IN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Rupee Desk · Personal finance tracker</title><link rel="stylesheet" href="styles.css">
+<script type="module" src="app.mjs"></script></head>
+<body><header class="top"><div class="frame top-inner"><div class="brand"><span aria-hidden="true">₹</span> Rupee Desk</div><div class="badge">● &nbsp; Local workspace</div></div></header>
+<main class="frame">
+<section class="hero"><div><div class="overline">PERSONAL FINANCE / INR</div><h1>Know where your<br>money goes.</h1><p>A monthly view of what came in, what went out, and what's left.</p></div>
+<div class="period"><label for="month">REPORTING MONTH</label><input id="month" type="month" min="2000-01" max="2099-12"><button id="demo" class="ghost">Try sample data</button></div></section>
+<div id="status" role="status" aria-live="polite"></div>
+<section class="summary" aria-label="Monthly totals">
+<article class="card stat"><span>Income</span><strong id="income">₹0.00</strong><small>Money in this month</small></article>
+<article class="card stat"><span>Expenses</span><strong id="expense">₹0.00</strong><small>Money out this month</small></article>
+<article class="card stat"><span>Net cash flow</span><strong id="net">₹0.00</strong><small>Income minus expenses</small></article>
+</section>
+<div class="grid analytics">
+<section class="card"><div class="title"><div><div class="kicker">01 / CASH FLOW</div><h2>Six-month trend</h2></div><div class="legend"><b>■</b> Income <i>■</i> Expenses</div></div>
+<div id="trend" class="trend"></div></section>
+<section class="card"><div class="title"><div><div class="kicker">02 / BUDGETS</div><h2>Spending limits</h2></div></div>
+<form id="budget-form" class="inline"><label>Category<select id="budget-category" required></select></label><label>Monthly limit (₹)<input id="budget-amount" type="text" inputmode="decimal" placeholder="5,000 without commas" required></label><button>Set limit</button></form><div id="budgets"></div></section>
+</div>
+<div class="grid ledger">
+<section class="card"><div class="kicker">03 / RECORD</div><h2 id="entry-heading">Add a transaction</h2>
+<form id="entry"><label>Type<select id="entry-type"><option value="expense">Expense</option><option value="income">Income</option></select></label>
+<label>Date<input id="entry-date" type="date" min="2000-01-01" max="2099-12-31" required></label><label>Category<select id="entry-category" required></select></label>
+<label>Amount (₹)<input id="entry-amount" inputmode="decimal" placeholder="0.00" required></label><label class="wide">Note <span class="muted">(optional)</span><input id="entry-note" maxlength="160" placeholder="e.g. Groceries"></label><button id="save">Add transaction</button> <button type="button" id="cancel" class="secondary" hidden>Cancel edit</button></form></section>
+<section class="card"><div class="title"><div><div class="kicker">04 / LEDGER</div><h2>Transactions</h2></div><button class="secondary" id="csv">Export CSV</button></div>
+<div class="filters"><label>Search<input id="query" type="search" placeholder="Note, date, category"></label><label>Show<select id="filter"><option value="all">All types</option><option value="expense">Expenses</option><option value="income">Income</option></select></label></div>
+<div class="table-wrap"><table><thead><tr><th>Date</th><th>Details</th><th>Amount</th><th>Actions</th></tr></thead><tbody id="rows"></tbody></table></div><p class="muted" id="counts"></p></section>
+</div>
+<footer class="card footer"><div><strong>Your data stays in this browser.</strong><p>No bank connection or cloud sync. Back up before clearing browser data.</p></div><div class="foot-actions"><button id="backup" class="secondary">Back up JSON</button><label class="file secondary" for="restore">Restore backup</label><input type="file" id="restore" accept=".json,application/json" class="sr-only"></div></footer>
+</main></body></html>
