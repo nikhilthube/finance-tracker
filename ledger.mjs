@@ -50,7 +50,25 @@ export function monthReport(db, month) {
   const byMonth=new Map(timeline.map(row=>[row.month,row]));
   for(const t of db.transactions) {const row=byMonth.get(t.date.slice(0,7)); if(row) row[t.type]+=t.paise;}
   const budgets=db.budgets.filter(b=>b.month===month).map(b=>({...b,spent:categories[b.category]||0}));
-  return {...totals,net:totals.income-totals.expense,categories,timeline,budgets};
+  const net=totals.income-totals.expense;
+  const savingsRate=totals.income>0 ? 100*net/totals.income : null;
+  const spending=Object.entries(categories).sort(([a,x],[b,y])=>y-x||a.localeCompare(b))
+    .map(([category,spent])=>({category,spent,share:100*spent/totals.expense}));
+  return {...totals,net,savingsRate,spending,categories,timeline,budgets};
+}
+export function previousMonth(month) {
+  if(!monthOK(month)) return null;
+  const [year,number]=month.split('-').map(Number);
+  const result=new Date(Date.UTC(year,number-2,1)).toISOString().slice(0,7);
+  return monthOK(result)?result:null;
+}
+export function budgetRollover(db, month) {
+  const from=previousMonth(month);
+  if(!from) return {from,additions:[],budgets:db.budgets};
+  const existing=new Set(db.budgets.filter(b=>b.month===month).map(b=>b.category));
+  const additions=db.budgets.filter(b=>b.month===from&&!existing.has(b.category))
+    .map(({category,paise})=>({month,category,paise}));
+  return {from,additions,budgets:[...db.budgets,...additions]};
 }
 export function visible(db, month, kind='all', query=''){
   const q=query.trim().toLowerCase();
@@ -83,6 +101,7 @@ export function sample(month) {
   add(month,'04','expense','Bills',1850,'Internet and utilities');
   add(month,'04','expense','Transport',1200,'Fuel');
   return validate({...empty(),transactions,budgets:[
-    {month,category:'Food',paise:600000},{month,category:'Transport',paise:400000},{month,category:'Housing',paise:1800000}
+    {month,category:'Food',paise:600000},{month,category:'Transport',paise:400000},{month,category:'Housing',paise:1800000},
+    ...(monthOK(prev)?[{month:prev,category:'Shopping',paise:700000},{month:prev,category:'Food',paise:550000}]:[])
   ]});
 }

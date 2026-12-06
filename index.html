@@ -12,19 +12,21 @@
 <article class="card stat"><span>Income</span><strong id="income">₹0.00</strong><small>Money in this month</small></article>
 <article class="card stat"><span>Expenses</span><strong id="expense">₹0.00</strong><small>Money out this month</small></article>
 <article class="card stat"><span>Net cash flow</span><strong id="net">₹0.00</strong><small>Income minus expenses</small></article>
+<article class="card stat"><span>Savings rate</span><strong id="savings-rate">—</strong><small id="savings-context">Add income to see your rate</small></article>
 </section>
 <div class="grid analytics">
 <section class="card"><div class="title"><div><div class="kicker">01 / CASH FLOW</div><h2>Six-month trend</h2></div><div class="legend"><b>■</b> Income <i>■</i> Expenses</div></div>
 <div id="trend" class="trend"></div></section>
-<section class="card"><div class="title"><div><div class="kicker">02 / BUDGETS</div><h2>Spending limits</h2></div></div>
+<section class="card"><div class="title"><div><div class="kicker">02 / BUDGETS</div><h2>Spending limits</h2></div><button class="secondary rollover" id="rollover" type="button" disabled>Copy last month’s limits</button></div>
 <form id="budget-form" class="inline"><label>Category<select id="budget-category" required></select></label><label>Monthly limit (₹)<input id="budget-amount" type="text" inputmode="decimal" placeholder="5,000 without commas" required></label><button>Set limit</button></form><div id="budgets"></div></section>
 </div>
+<section class="card spending"><div class="title"><div><div class="kicker">03 / SPENDING MIX</div><h2>Where your money went</h2></div><strong id="spending-total">₹0.00</strong></div><div id="category-spend"></div></section>
 <div class="grid ledger">
-<section class="card"><div class="kicker">03 / RECORD</div><h2 id="entry-heading">Add a transaction</h2>
+<section class="card"><div class="kicker">04 / RECORD</div><h2 id="entry-heading">Add a transaction</h2>
 <form id="entry"><label>Type<select id="entry-type"><option value="expense">Expense</option><option value="income">Income</option></select></label>
 <label>Date<input id="entry-date" type="date" min="2000-01-01" max="2099-12-31" required></label><label>Category<select id="entry-category" required></select></label>
 <label>Amount (₹)<input id="entry-amount" inputmode="decimal" placeholder="0.00" required></label><label class="wide">Note <span class="muted">(optional)</span><input id="entry-note" maxlength="160" placeholder="e.g. Groceries"></label><button id="save">Add transaction</button> <button type="button" id="cancel" class="secondary" hidden>Cancel edit</button></form></section>
-<section class="card"><div class="title"><div><div class="kicker">04 / LEDGER</div><h2>Transactions</h2></div><button class="secondary" id="csv">Export CSV</button></div>
+<section class="card"><div class="title"><div><div class="kicker">05 / LEDGER</div><h2>Transactions</h2></div><button class="secondary" id="csv">Export CSV</button></div>
 <div class="filters"><label>Search<input id="query" type="search" placeholder="Note, date, category"></label><label>Show<select id="filter"><option value="all">All types</option><option value="expense">Expenses</option><option value="income">Income</option></select></label></div>
 <div class="table-wrap"><table><thead><tr><th>Date</th><th>Details</th><th>Amount</th><th>Actions</th></tr></thead><tbody id="rows"></tbody></table></div><p class="muted" id="counts"></p></section>
 </div>

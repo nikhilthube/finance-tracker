@@ -13,7 +13,9 @@ Use [http://localhost:8000](http://localhost:8000). On Windows, use the same Pyt
 ## Features
 
 - Add, edit, search, filter, and delete transactions.
-- Set or remove monthly category limits and see how much is left or over budget.
+- Set or remove monthly category limits. Copy last month's missing limits without overwriting any already set for the selected month.
+- See a ranked spending breakdown with category amounts and their share of monthly expenses.
+- View savings rate as (income minus expenses) divided by income. When there is no income, the rate stays blank; when expenses exceed income, it shows a negative rate.
 - Export the currently filtered ledger to CSV and the full database to a JSON backup.
 - Restore a validated JSON backup after confirming replacement.
 - Use sample mode without writing sample transactions to your personal ledger.

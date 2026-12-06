@@ -1,4 +1,4 @@
-import {EXPENSES, INCOME, empty, amountToPaise, validate, monthReport, visible, money, toCSV, sample} from './ledger.mjs';
+import {EXPENSES, INCOME, empty, amountToPaise, validate, monthReport, budgetRollover, visible, money, toCSV, sample} from './ledger.mjs';
 
 const $=id=>document.getElementById(id);
 const KEY='rupee-desk-v1';
@@ -48,6 +48,25 @@ function render(){
   const report=monthReport(state.db,month.value);
   for(const k of ['income','expense','net'])$(k).textContent=money(report[k]);
   $('net').classList.toggle('negative',report.net<0);
+  const rate=report.savingsRate;
+  $('savings-rate').textContent=rate===null?'—':new Intl.NumberFormat('en-IN',{style:'percent',maximumFractionDigits:1}).format(rate/100);
+  $('savings-rate').classList.toggle('negative',rate!==null&&rate<0);
+  $('savings-context').textContent=rate===null?'Add income to see your rate':rate<0?'Expenses exceeded income':'Share of income left after expenses';
+  $('spending-total').textContent=money(report.expense);
+  const mix=$('category-spend');
+  mix.replaceChildren();
+  if(!report.spending.length)mix.append(el('p','Add an expense to see your spending by category.','muted'));
+  for(const row of report.spending){
+    const group=el('div','','spend-row'),label=el('div','','spend-label'),bar=el('progress');
+    const percent=new Intl.NumberFormat('en-IN',{style:'percent',maximumFractionDigits:1}).format(row.share/100);
+    label.append(el('strong',row.category),el('span',money(row.spent)+' · '+percent));
+    bar.max=100;bar.value=row.share;bar.setAttribute('aria-label',row.category+' share of expenses: '+percent);
+    group.append(label,bar);mix.append(group);
+  }
+  const copy=budgetRollover(state.db,month.value);
+  const rollover=$('rollover');
+  rollover.disabled=!copy.additions.length;
+  rollover.title=copy.additions.length?'Copy '+copy.additions.length+' missing limit(s) from '+titleMonth(copy.from):'No missing limits to copy from last month';
   const max=Math.max(1,...report.timeline.flatMap(x=>[x.income,x.expense]));
   $('trend').replaceChildren(...report.timeline.map(row=>{
     const box=el('div','','trend-month'),bars=el('div','','bar-pair'),caption=titleMonth(row.month);
@@ -120,6 +139,13 @@ $('budget-form').onsubmit=e=>{
     const budgets=[...state.db.budgets.filter(b=>!(b.month===m&&b.category===category)),{month:m,category,paise}];
     if(persist({...state.db,budgets},category+' budget saved.')){$('budget-amount').value='';render();}
   }catch(e){msg(e.message,true);}
+};
+$('rollover').onclick=()=>{
+  const copy=budgetRollover(state.db,month.value);
+  if(!copy.additions.length)return;
+  const n=copy.additions.length;
+  if(persist({...state.db,budgets:copy.budgets},
+    'Copied '+n+' budget limit'+(n===1?'':'s')+' from '+titleMonth(copy.from)+'. Existing limits were kept.'))render();
 };
 let snapshot;
 $('demo').onclick=()=>{
