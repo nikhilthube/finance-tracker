@@ -41,12 +41,18 @@ Select **Try sample data** for a ready-made ledger. You can edit it and try budg
 
 Records are stored in this browser profile at the current address and port. Keep using the same address and port to see them. Back up before clearing site data or switching browsers or devices. There is no cloud sync, login, or encryption at rest. Keep backup files private.
 
+## Work in more than one tab
+
+Tabs in the same browser profile and at the same address refresh when another tab saves. If a transaction changes while you're editing it, copy any draft text you want to keep, then cancel and reopen the latest entry. If a save reports a conflict, review the latest records before retrying. When upgrading from an older version, reload any open tabs first.
+
+For simultaneous saves, a current browser with Web Locks (on localhost or HTTPS) can ensure only one tab writes at a time. Without Web Locks, the app still checks for a newer copy before saving, but opening and editing the ledger in just one tab is safest.
+
 ## Run the tests
 
 With Node.js 20 or newer installed, run:
 
 ```bash
-node --test ledger.test.mjs
+node --test ledger.test.mjs storage.test.mjs
 ```
 
-The 12 unit tests cover exact money arithmetic, calendar boundaries, monthly totals, spending shares, savings rate, budget rollover, backup validation, filtering, and CSV safety. Only the test command needs Node.js.
+The unit tests cover money arithmetic, monthly reports, budgets, backup validation, filtering, CSV export, and safe saves across tabs. Only the test command needs Node.js.

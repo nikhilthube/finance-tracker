@@ -1,18 +1,35 @@
 import {EXPENSES, INCOME, empty, amountToPaise, validate, monthReport, budgetRollover, visible, money, toCSV, sample} from './ledger.mjs';
+import {STORAGE_KEY, saveSnapshot} from './storage.mjs';
 
 const $=id=>document.getElementById(id);
-const KEY='rupee-desk-v1';
+
 const fmt=new Intl.DateTimeFormat('en-GB',{month:'short',year:'2-digit',timeZone:'UTC'});
 const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const titleMonth=m=>fmt.format(new Date(m+'-01T00:00:00Z'));
-const state={db:empty(),editing:null,demo:false,loadError:false};
+const state={db:empty(),editing:null,demo:false,loadError:false,stored:undefined,saving:false};
 const month=$('month');
 month.value=today().slice(0,7);
 function msg(text,bad=false){$('status').textContent=text;$('status').classList.toggle('bad',bad);}
-try{
-  const saved=localStorage.getItem(KEY);
-  if(saved) state.db=validate(JSON.parse(saved));
-}catch{state.loadError=true;msg('Saved data could not be read. No data will be overwritten. Restore a valid backup to continue.',true);}
+const readError='Saved data could not be read. No data will be overwritten. Restore a valid backup to continue.';
+function readStored(){
+  try{
+    state.stored=localStorage.getItem(STORAGE_KEY);
+    state.db=state.stored===null?empty():validate(JSON.parse(state.stored));
+    state.loadError=false;
+    return true;
+  }catch{
+    state.loadError=true;msg(readError,true);return false;
+  }
+}
+readStored();
+window.addEventListener('storage', e=>{
+  if((e.key!==STORAGE_KEY&&e.key!==null)||state.demo||e.storageArea!==localStorage)return;
+  const previous=state.stored;
+  if(readStored()){
+    render();
+    if(previous!==state.stored)msg('Ledger updated from another tab.');
+  }
+});
 function el(tag,text='',cls=''){
   const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;return n;
 }
@@ -26,16 +43,33 @@ function options(target,values){
 function refreshCategories(){options($('entry-category'),$('entry-type').value==='income'?INCOME:EXPENSES);}
 refreshCategories();
 options($('budget-category'),EXPENSES);
-function persist(raw,message,restore=false){
+async function persist(raw,message,restore=false,expected=state.stored){
+  if(state.saving)return false;
+  state.saving=true;
   try{
-    if(state.loadError&&!restore)throw Error('Restore a valid backup before saving changes.');
     const next=validate(raw);
-    if(!state.demo||restore) localStorage.setItem(KEY,JSON.stringify(next));
+    if(!state.demo||restore){
+      if(state.loadError&&!restore)throw Error('Restore a valid backup before saving changes.');
+      const encoded=JSON.stringify(next);
+      const result=await saveSnapshot(localStorage,navigator.locks,expected,encoded);
+      if(result==='busy'){
+        msg('Another tab is saving. Try again in a moment.',true);
+        return false;
+      }
+      if(result==='changed'){
+        if(!state.demo&&readStored())render();
+        const retry=restore?'Select the backup again to review and confirm the restore.':'Review the latest records and try again.';
+        msg('The ledger changed in another tab. '+retry,true);
+        return false;
+      }
+      state.stored=encoded;
+    }
     state.db=next;
     if(restore){state.demo=false;state.loadError=false;$('demo').textContent='Try sample data';}
     msg(message);
     return true;
   }catch(e){msg(e instanceof DOMException?'Browser storage is full or unavailable. Download a backup.':e.message,true);return false;}
+  finally{state.saving=false;}
 }
 function resetForm(){
   state.editing=null;
@@ -85,9 +119,9 @@ function render(){
     const remain=b.paise-b.spent;
     heading.append(el('strong',b.category),el('span',remain<0?'Over by '+money(-remain):money(remain)+' left',remain<0?'negative':''),
       el('span',money(b.spent)+' / '+money(b.paise)));
-    heading.append(button('Remove',()=>{
+    heading.append(button('Remove',async()=>{
       if(confirm('Remove the '+b.category+' budget for '+titleMonth(b.month)+'?'))
-        if(persist({...state.db,budgets:state.db.budgets.filter(x=>x!==b&&!(x.month===b.month&&x.category===b.category))},'Budget removed.'))render();
+        if(await persist({...state.db,budgets:state.db.budgets.filter(x=>!(x.month===b.month&&x.category===b.category))},'Budget removed.'))render();
     },'Remove '+b.category+' budget'));
     const p=el('progress','',remain<0?'over':'');p.max=b.paise;p.value=Math.min(b.paise,b.spent);p.setAttribute('aria-label',b.category+' spending');row.append(heading,p);budgets.append(row);
   }
@@ -99,10 +133,10 @@ function render(){
   for(const t of entries){
     const row=el('tr'),details=el('td'),actions=el('td');
     details.append(el('strong',t.category),el('small',t.note||t.type));
-    actions.append(button('Edit',()=>edit(t),'Edit '+(t.note||t.category)),button('Delete',()=>{
+    actions.append(button('Edit',()=>edit(t),'Edit '+(t.note||t.category)),button('Delete',async()=>{
       if(confirm('Delete this '+t.type+' of '+money(t.paise)+'?')){
-        if(persist({...state.db,transactions:state.db.transactions.filter(x=>x.id!==t.id)},'Transaction deleted.')){
-          if(state.editing===t.id)resetForm();render();
+        if(await persist({...state.db,transactions:state.db.transactions.filter(x=>x.id!==t.id)},'Transaction deleted.')){
+          if(state.editing?.id===t.id)resetForm();render();
         }
       }
     },'Delete '+(t.note||t.category)));
@@ -111,7 +145,7 @@ function render(){
   }
 }
 function edit(t){
-  state.editing=t.id;$('entry-heading').textContent='Edit transaction';
+  state.editing=t;$('entry-heading').textContent='Edit transaction';
   $('entry-type').value=t.type;refreshCategories();$('entry-category').value=t.category;
   $('entry-date').value=t.date;$('entry-amount').value=(t.paise/100).toFixed(2);$('entry-note').value=t.note;
   $('save').textContent='Save changes';$('cancel').hidden=false;$('entry-amount').focus();
@@ -120,41 +154,49 @@ $('entry-type').onchange=refreshCategories;
 $('cancel').onclick=resetForm;
 month.onchange=()=>{if(month.checkValidity()&&month.value){resetForm();render();}};
 $('query').oninput=render;$('filter').onchange=render;
-$('entry').onsubmit=e=>{
+$('entry').onsubmit=async e=>{
   e.preventDefault();
   try{
     const date=$('entry-date').value;
-    const t={id:state.editing??crypto.randomUUID(),date,type:$('entry-type').value,category:$('entry-category').value,
+    if(state.editing){
+      const current=state.db.transactions.find(t=>t.id===state.editing.id);
+      if(!current||JSON.stringify(current)!==JSON.stringify(state.editing)){
+        throw Error('This transaction was changed or deleted in another tab. Copy any draft details you want to keep, then cancel and reopen the transaction if it still exists.');
+      }
+    }
+    const t={id:state.editing?.id??crypto.randomUUID(),date,type:$('entry-type').value,category:$('entry-category').value,
       paise:amountToPaise($('entry-amount').value),note:$('entry-note').value.trim()};
     const transactions=state.editing?state.db.transactions.map(x=>x.id===t.id?t:x):[...state.db.transactions,t];
-    const ok=persist({...state.db,transactions},state.editing?'Transaction updated.':'Transaction added.');
+    const ok=await persist({...state.db,transactions},state.editing?'Transaction updated.':'Transaction added.');
     if(ok){month.value=date.slice(0,7);resetForm();render();}
   }catch(e){msg(e.message,true);}
 };
-$('budget-form').onsubmit=e=>{
+$('budget-form').onsubmit=async e=>{
   e.preventDefault();
   try{
     const category=$('budget-category').value,m=month.value;
     const paise=amountToPaise($('budget-amount').value);
     const budgets=[...state.db.budgets.filter(b=>!(b.month===m&&b.category===category)),{month:m,category,paise}];
-    if(persist({...state.db,budgets},category+' budget saved.')){$('budget-amount').value='';render();}
+    if(await persist({...state.db,budgets},category+' budget saved.')){$('budget-amount').value='';render();}
   }catch(e){msg(e.message,true);}
 };
-$('rollover').onclick=()=>{
+$('rollover').onclick=async()=>{
   const copy=budgetRollover(state.db,month.value);
   if(!copy.additions.length)return;
   const n=copy.additions.length;
-  if(persist({...state.db,budgets:copy.budgets},
+  if(await persist({...state.db,budgets:copy.budgets},
     'Copied '+n+' budget limit'+(n===1?'':'s')+' from '+titleMonth(copy.from)+'. Existing limits were kept.'))render();
 };
-let snapshot;
+let personalLedger;
 $('demo').onclick=()=>{
+  if(state.saving)return;
   if(!state.demo){
     if(!month.value)return;
-    snapshot=state.db;state.db=sample(month.value);state.demo=true;
+    personalLedger=state.db;state.db=sample(month.value);state.demo=true;
     $('demo').textContent='Leave sample mode';msg('Sample mode: changes will not affect your own records.');
   }else{
-    state.db=snapshot;state.demo=false;$('demo').textContent='Try sample data';msg('Returned to your own records.');
+    state.db=personalLedger;state.demo=false;$('demo').textContent='Try sample data';
+    if(readStored())msg('Returned to your own records.');
   }
   resetForm();render();
 };
@@ -172,9 +214,11 @@ $('restore').onchange=async e=>{
   if(!file)return;
   try{
     if(file.size>5*1024*1024)throw Error('Backup exceeds 5 MB.');
+    // Read the personal snapshot, not sample data, before showing the dialog.
+    const expected=localStorage.getItem(STORAGE_KEY);
     const db=validate(JSON.parse(await file.text()));
     if(!confirm('Replace all personal transactions and budgets with this backup?'))return;
-    if(persist(db,'Backup restored.',true)){
+    if(await persist(db,'Backup restored.',true,expected)){
       const latest=db.transactions.map(t=>t.date).sort().at(-1)??db.budgets.map(b=>b.month).sort().at(-1);
       if(latest)month.value=latest.slice(0,7);
       resetForm();render();
